@@ -65,6 +65,36 @@ class LipiBuildTests(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 lipi_build.verify_public_icon(app, source_icon)
 
+    def test_licenses_are_complete_and_match_product(self):
+        source = ROOT / lipi_build.LICENSE_BUNDLE
+        original = source.read_bytes()
+        digest = lipi_build.verify_license_bundle(source)
+        with tempfile.TemporaryDirectory() as directory:
+            app = pathlib.Path(directory) / "Lipi Terminal.app"
+            bundled = app / "Contents/Resources/Licenses.txt"
+            bundled.parent.mkdir(parents=True)
+            fixture = pathlib.Path(directory) / "Licenses.txt"
+            bundled.write_bytes(original)
+            self.assertEqual(lipi_build.verify_public_licenses(app, source), digest)
+            for marker in [lipi_build.CODE_NOTICE, *lipi_build.LICENSE_HASHES]:
+                token = marker if isinstance(marker, bytes) else (
+                    "===== BEGIN " + marker + " =====").encode()
+                fixture.write_bytes(original.replace(token, b"", 1))
+                with self.assertRaises(ValueError):
+                    lipi_build.verify_license_bundle(fixture)
+            for token in [b"JP Simard", b"Nine Muses AB"]:
+                fixture.write_bytes(original.replace(token, b"omitted", 1))
+                with self.assertRaises(ValueError):
+                    lipi_build.verify_license_bundle(fixture)
+            bundled.write_bytes(original + b"changed")
+            with self.assertRaises(ValueError):
+                lipi_build.verify_public_licenses(app, source)
+            bundled.unlink()
+            with self.assertRaises(FileNotFoundError):
+                lipi_build.verify_public_licenses(app, source)
+            bundled.write_bytes(original)
+            self.assertEqual(lipi_build.verify_public_licenses(app, source), digest)
+
     def test_no_updater_object_in_nib(self):
         tree = ET.parse(ROOT / "sources/MainMenu/Base.lproj/MainMenu.xib")
         self.assertFalse(tree.findall(".//*[@customClass='SUUpdater']"))

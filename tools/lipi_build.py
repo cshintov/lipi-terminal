@@ -20,6 +20,27 @@ UPSTREAM_APP_ICONS = ("iTerm2.icns", "AppIcon*", "iTerm2 App Icon for *.icon")
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = "iTerm2.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 
+LICENSE_BUNDLE = "ThirdParty/Licenses.txt"
+CODE_NOTICE = b"Lipi code fork modifications: 2026-12-15."
+# Preserve the inherited notice bundle before the appended component sections.
+UPSTREAM_LICENSES_BYTES = 46680
+UPSTREAM_LICENSES_SHA256 = "0b087394e7b7308aaea86d8203785ae4329d679d905a348c3654985058d8d788"
+# Exact upstream licence bytes; update deliberately when dependency pins change.
+LICENSE_HASHES = {
+    "GPL-3.0": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "Swift-Argument-Parser": "770af8291f708538d8ff885a0bbc4e045cd700531741c4f99528d435c14d7f55",
+    "Yams": "0354b0ea403d2e78059c5ae0510a2cfae9f8eb306fcef094ac9fff5b47e20bed",
+    "noise-c": "f2c0cc36aa63c383fd1669b63eff210ee8cabb304dd818a9f442d93906eff587",
+    "ColorPicker-LGPL-2.1": "5525fbd0911b8dcbdc6f0c081ac27fd55b75d6d261c62fa05b9bdc0b72b481f6",
+    "ColorPicker-CREDITS": "68503b82464e0b3ba7d412a43f71cfe8f2051bf6af5e339cf4bc82f9b2f37813",
+    "Highlightr": "23abfdd1699cb448e8ebf941cf0579515276d6e7fa23694a639308f4bf9ef463",
+    "railroad_dsl": "d5bae1bcd150db86a93dd2d7d9d54ee920316ed38671ce60fd15cc11c0fdb0ae",
+    "libssh2": "fda5e2522c58ba1f31c9f2044747616457466f4aebec16ade4af86e3a16a8e02",
+    "libgit2": "afc8bde99ba630012107c25d3c42dde628ec5f0cd3f428131f7e3a0f7d58ff42",
+    "highlight.js": "bdb8f9bba7125549cb01d68d90050ac9604f5aa43f6fd63e070f6d7d095f8d74",
+    "OpenSSL": "c32913b33252e71190af2066f08115c69bc9fddadf3bf29296e20c835389841c",
+}
+
 
 def run(*args, cwd=None, env=None):
     return subprocess.check_output(args, cwd=cwd, env=env, stderr=subprocess.STDOUT)
@@ -80,12 +101,38 @@ def verify_public_icon(app, source_icon):
     assert not any(list(resources.glob(pattern)) for pattern in UPSTREAM_APP_ICONS)
 
 
+def verify_license_bundle(path):
+    bundle = path.read_bytes()
+    if hashlib.sha256(bundle[:UPSTREAM_LICENSES_BYTES]).hexdigest() != UPSTREAM_LICENSES_SHA256:
+        raise ValueError("Inherited upstream licence notices differ from reviewed bytes")
+    if CODE_NOTICE not in bundle:
+        raise ValueError("Missing dated Lipi code-fork notice")
+    for name, expected in LICENSE_HASHES.items():
+        start = ("===== BEGIN " + name + " =====\n").encode()
+        end = ("\n===== END " + name + " =====").encode()
+        if bundle.count(start) != 1 or bundle.count(end) != 1:
+            raise ValueError("Missing or duplicate licence section: " + name)
+        content = bundle.split(start, 1)[1].split(end, 1)[0]
+        if hashlib.sha256(content).hexdigest() != expected:
+            raise ValueError("Licence text differs from reviewed bytes: " + name)
+    return sha(path)
+
+
+def verify_public_licenses(app, source_licenses):
+    digest = verify_license_bundle(source_licenses)
+    bundled = app / "Contents/Resources/Licenses.txt"
+    if bundled.read_bytes() != source_licenses.read_bytes():
+        raise ValueError("App licence bundle differs from committed source")
+    return digest
+
+
 def stage_source(output, dependencies):
     commit = git(ROOT, "rev-parse", "HEAD").decode().strip()
     if git(ROOT, "status", "--porcelain", "--untracked-files=no").strip():
         raise ValueError("Commit tracked changes before building; the export uses exact HEAD")
     source = output / "source"
     extract(ROOT, commit, source)
+    verify_license_bundle(source / LICENSE_BUNDLE)
     for relative, supplied in dependencies.items():
         revision = git(ROOT, "ls-tree", commit, relative).decode().split()[2]
         repo = supplied or ROOT / relative
@@ -284,12 +331,13 @@ def main():
     shutil.copytree(output / "Products/Development/iTerm2.app", app, symlinks=True)
     source_icon = source / "Resources/lipi" / ICON
     install_public_icon(app, source_icon)
+    licenses_digest = verify_public_licenses(app, source / LICENSE_BUNDLE)
     manifest = verify_product(app, source_icon)
     receipt = {"sourceCommit": commit, "sourceTree": git(ROOT, "rev-parse", commit + "^{tree}").decode().strip(),
                "compilation": compilation, "bundleIdentifier": IDENTITY, "buildExit": code,
                "packageResolvedSHA256": sha(source / LOCK), "buildLogSHA256": sha(output / "build.log"),
                "settingsSHA256": sha(output / "build-settings.json"), "app": app.name,
-               "appIconSHA256": sha(source_icon),
+               "appIconSHA256": sha(source_icon), "licensesSHA256": licenses_digest,
                "scope": "Build only; no installation, launch, signing credentials, or runtime acceptance"}
     (output / "app-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     receipt["appManifestSHA256"] = sha(output / "app-manifest.json")
