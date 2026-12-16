@@ -364,6 +364,13 @@ New Features:
   connected to.
 
 Improvements:
+- Updated the SSH and TLS libraries used for
+  downloading and uploading files with scp to
+  pick up security fixes. Host key prompts now
+  show SHA256 fingerprints, the same form ssh
+  prints. Servers too old to support RSA
+  signatures with SHA-2 (roughly 2016 and
+  earlier) can no longer be used with RSA keys.
 - Pausing a spinning progress indicator with
   OSC 9;4;4 now shows a paused spinner: a still
   yellow band in the session and a pause symbol

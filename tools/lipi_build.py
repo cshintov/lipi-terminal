@@ -35,10 +35,10 @@ LICENSE_HASHES = {
     "ColorPicker-CREDITS": "68503b82464e0b3ba7d412a43f71cfe8f2051bf6af5e339cf4bc82f9b2f37813",
     "Highlightr": "23abfdd1699cb448e8ebf941cf0579515276d6e7fa23694a639308f4bf9ef463",
     "railroad_dsl": "d5bae1bcd150db86a93dd2d7d9d54ee920316ed38671ce60fd15cc11c0fdb0ae",
-    "libssh2": "fda5e2522c58ba1f31c9f2044747616457466f4aebec16ade4af86e3a16a8e02",
+    "libssh2": "a83a4da224ebeaaaea5efb4cd1ef1ab0998c1bd719d6f70b05e1d5c491372137",
     "libgit2": "afc8bde99ba630012107c25d3c42dde628ec5f0cd3f428131f7e3a0f7d58ff42",
     "highlight.js": "bdb8f9bba7125549cb01d68d90050ac9604f5aa43f6fd63e070f6d7d095f8d74",
-    "OpenSSL": "c32913b33252e71190af2066f08115c69bc9fddadf3bf29296e20c835389841c",
+    "OpenSSL": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
 }
 
 
