@@ -669,6 +669,9 @@ Improvements:
   stays responsive while output streams.
 
 Bug Fixes:
+- Keep hover-only mouse reports local during
+  natural text wrapping to avoid hover-triggered
+  jumps. Click, drag and wheel reports remain.
 - Refresh the visible screen after clearing
   scrollback while scrolled into history.
 - If iTerm2 quits unexpectedly while tmux

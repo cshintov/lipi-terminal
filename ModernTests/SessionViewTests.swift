@@ -1324,6 +1324,66 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         XCTAssertTrue(session.writes.isEmpty)
     }
 
+    func testNaturalWrapSuppressesHoverAcrossClientModeSequences() throws {
+        let defaults = iTermUserDefaults.userDefaults()
+        let keys = ["MalayalamVisualWrap", "MalayalamNaturalRows", "HindiNaturalRows"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, saved) {
+                if let value { defaults.set(value, forKey: key) }
+                else { defaults.removeObject(forKey: key) }
+            }
+            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        }
+        let (session, _, _, _) = try fixture(initialText: "")
+        var probe = 0
+        func report(_ kind: NSEvent.EventType, testOnly: Bool = false) -> Bool {
+            probe += 1
+            let coord = VT100GridCoordMake(Int32(probe % 30), Int32(probe % 4))
+            return session.textViewReportMouseEvent(kind, modifiers: 0,
+                button: kind == .mouseMoved ? MOUSE_BUTTON_NONE : MOUSE_BUTTON_LEFT,
+                coordinate: coord, point: NSPoint(x: Int(coord.x), y: Int(coord.y)),
+                delta: .zero, allowDragBeforeMouseDown: false, testOnly: testOnly)
+        }
+        // All three-event sequences of client re-enablement and both rendering gates.
+        for first in 0..<6 {
+            for second in 0..<6 {
+                for third in 0..<6 {
+                    var wrap = false
+                    var script = false
+                    var allMotion = false
+                    defaults.set(false, forKey: keys[0])
+                    defaults.set(false, forKey: keys[1])
+                    defaults.set(false, forKey: keys[2])
+                    feed("\u{1b}[?1002h\u{1b}[?1006h", to: session)
+                    for action in [first, second, third] {
+                        switch action {
+                        case 0: allMotion = true; feed("\u{1b}[?1003h", to: session)
+                        case 1: allMotion = false; feed("\u{1b}[?1002h", to: session)
+                        case 2: wrap.toggle(); defaults.set(wrap, forKey: keys[0])
+                        case 3: script.toggle(); defaults.set(script, forKey: keys[1]); defaults.set(false, forKey: keys[2])
+                        case 4: script = true; defaults.set(false, forKey: keys[1]); defaults.set(true, forKey: keys[2])
+                        default: script = false; defaults.set(false, forKey: keys[1]); defaults.set(false, forKey: keys[2])
+                        }
+                        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+                        let expected = allMotion && !(wrap && script)
+                        let context = "sequence=\([first, second, third]) action=\(action)"
+                        session.writes.removeAll()
+                        XCTAssertEqual(report(.mouseMoved, testOnly: true), expected, context)
+                        XCTAssertTrue(session.writes.isEmpty, "probe must not write")
+                        XCTAssertEqual(report(.mouseMoved), expected, context)
+                        XCTAssertEqual(session.writes.count, expected ? 1 : 0, context)
+                        session.writes.removeAll()
+                        XCTAssertTrue(report(.leftMouseDown), context)
+                        XCTAssertTrue(report(.leftMouseDragged), context)
+                        XCTAssertTrue(report(.leftMouseUp), context)
+                        XCTAssertEqual(session.writes.count, 3, "button reports remain intact: \(context)")
+                    }
+                }
+            }
+        }
+    }
+
     func testNativeMouseDispatchReportsWrappedButton() async throws {
         let defaults = iTermUserDefaults.userDefaults()
         let keys = ["MalayalamVisualWrap", "MalayalamParagraphFlow", "CopySelection"]

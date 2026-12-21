@@ -14564,6 +14564,13 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 
 
         case NSEventTypeMouseMoved:
+            // Keep pointer-only motion local when natural wrapping is enabled.
+            // Do not change the client's mode or suppress button, drag, or wheel
+            // reports; client mode changes must not undo this policy.
+            if ([iTermAdvancedSettingsModel naturalRows] &&
+                [iTermAdvancedSettingsModel malayalamVisualWrap]) {
+                return NO;
+            }
             if (_screen.terminalMouseMode != MOUSE_REPORTING_ALL_MOTION) {
                 DLog(@"not reporting all motion");
                 return NO;

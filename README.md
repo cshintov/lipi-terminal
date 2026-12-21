@@ -40,6 +40,10 @@ Fonts can change wrapping and caret geometry, so compare actual text before
 adopting a different face. The exact-cell inspection strip is a separate,
 development-only option and is off by default.
 
+With natural rows and visual wrapping enabled, pointer-only hover reports stay
+local to prevent hover-triggered viewport jumps. Click, drag and wheel reports
+remain enabled. Turning visual wrapping off restores normal hover reporting.
+
 Some setting and class names retain “Malayalam” for compatibility even where
 Hindi uses the same path. The two script switches remain independent. Enabling
 natural rows affects supported attached-mark cell ownership for newly received
@@ -62,8 +66,9 @@ not establish Codex support.
 
 - Unsupported row content or screen layouts may fall back to the ordinary grid.
 - Natural rows can slow down long output and large selections.
-- Pointer movement can sometimes make the view jump when an app requests
-  hover reports. The underlying cause is still under investigation.
+- With natural rows and visual wrapping on, apps do not receive hover-only
+  pointer reports. This avoids a view jump whose underlying cause is still
+  under investigation.
 - Paragraph joining is intentionally conservative. It must preserve headings,
   blank lines, list boundaries and original source coordinates.
 - Natural wrapping changes presentation, not the coordinates a terminal client
