@@ -465,6 +465,9 @@ final class iTermMalayalamRowLayout: NSObject {
 
     private static func resolveNativeEdge(atUTF16Index index: Int, line: CTLine,
                                           edges: [iTermMalayalamNativeEdge], textLength: Int) -> iTermMalayalamNativeEdge? {
+        // An empty line has no glyphs. Core Text may still report a trailing edge for
+        // UTF-16 index -1; that is not evidence about any text, so do not match it.
+        guard textLength > 0 else { return nil }
         var secondary: CGFloat = 0
         let primary = CTLineGetOffsetForStringIndex(line, index, &secondary)
         let candidates = edges.filter { edge in
