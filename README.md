@@ -144,9 +144,9 @@ audit. User-configured AI providers, browsers, third-party frameworks and
 installed plugins can contact other services. Disabling app updates does not
 make the running application offline or isolate every optional feature's writes.
 
-No published Lipi binary or clean-clone build result is claimed here. Public
-release readiness requires the exact sanitized branch, native regression checks,
-identity review and a successful clean-clone build.
+Published previews are ad hoc signed builds of the exact source commit named in
+each release's notes. They are early previews, not stable releases, and no
+clean-clone reproduction of a published ZIP is claimed here.
 
 ## Upstream and license
 
