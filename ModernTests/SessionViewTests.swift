@@ -85,6 +85,8 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
     private var savedMode: Any?
     private var savedHindiMode: Any?
     private var savedCellStrip: Any?
+    private static let wrapKeys = ["MalayalamVisualWrap", "MalayalamParagraphFlow"]
+    private var savedWrapModes = [String: Any]()
     private var parents = [iTermHeadlessWindowController]()
     private var sessions = [FooterWriteCapturingSession]()
     private var windows = [NSWindow]()
@@ -103,6 +105,11 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         defaults.set(true, forKey: "MalayalamCellStrip")
         defaults.set(true, forKey: "MalayalamNaturalRows")
         defaults.set(false, forKey: "HindiNaturalRows")
+        // Wrapping is on by default in the app. Each test here states its own wrapping mode and starts unwrapped.
+        for key in Self.wrapKeys {
+            savedWrapModes[key] = defaults.object(forKey: key)
+            defaults.set(false, forKey: key)
+        }
         iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
     }
 
@@ -120,6 +127,11 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         else { defaults.removeObject(forKey: "HindiNaturalRows") }
         if let savedCellStrip { defaults.set(savedCellStrip, forKey: "MalayalamCellStrip") }
         else { defaults.removeObject(forKey: "MalayalamCellStrip") }
+        for key in Self.wrapKeys {
+            if let saved = savedWrapModes[key] { defaults.set(saved, forKey: key) }
+            else { defaults.removeObject(forKey: key) }
+        }
+        savedWrapModes.removeAll()
         iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
         super.tearDown()
     }
@@ -1482,11 +1494,9 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         let defaults = iTermUserDefaults.userDefaults()
         let settings: [String: Any] = ["ProportionalScrollWheelReporting": false,
             "DoubleReportScrollWheel": false, "AlternateMouseScrollStringForUp": "",
-            "AlternateMouseScrollStringForDown": "",
-            // The first part covers the unwrapped view; wrapping is on by default and is switched on again below.
-            "MalayalamVisualWrap": false, "MalayalamParagraphFlow": false]
+            "AlternateMouseScrollStringForDown": ""]
         // Restore the real preference values, not assumed machine defaults.
-        let restoredKeys = Array(settings.keys) + ["CopySelection"]
+        let restoredKeys = Array(settings.keys) + ["CopySelection", "MalayalamVisualWrap", "MalayalamParagraphFlow"]
         let previous = Dictionary(uniqueKeysWithValues: restoredKeys.map { ($0, defaults.object(forKey: $0)) })
         defer {
             let drained = expectation(description: "queued margin work before fixture release")
@@ -5627,16 +5637,6 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
     }
 
     func testInactiveFooterSelectionRevealsOverflowAcrossStateChanges() throws {
-        // Horizontal reveal belongs to the unwrapped view; visual wrapping is on by default.
-        let wrapDefaults = iTermUserDefaults.userDefaults()
-        let savedWrap = wrapDefaults.object(forKey: "MalayalamVisualWrap")
-        defer {
-            if let savedWrap { wrapDefaults.set(savedWrap, forKey: "MalayalamVisualWrap") }
-            else { wrapDefaults.removeObject(forKey: "MalayalamVisualWrap") }
-            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
-        }
-        wrapDefaults.set(false, forKey: "MalayalamVisualWrap")
-        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
         let (session, view, text, footer) = try fixture(initialText: String(repeating: "മ", count: 18) + "Z\r\n")
         let row = session.screen.numberOfScrollbackLines()
         let absolute = Int64(row) + session.screen.totalScrollbackOverflow()
