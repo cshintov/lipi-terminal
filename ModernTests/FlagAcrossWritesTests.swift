@@ -50,12 +50,31 @@ final class FlagAcrossWritesTests: XCTestCase {
     private static let fullWidthFlagsKey = "FullWidthFlags"
     private var savedFullWidthFlags: Any?
 
+    // These tests pin upstream cell ownership, where each spacing mark gets its
+    // own cell. Lipi's natural rows, on by default, join marks to their base.
+    private static let naturalRowKeys = ["MalayalamNaturalRows", "HindiNaturalRows"]
+    private var savedNaturalRows = [String: Any]()
+
     override func setUp() {
         super.setUp()
-        savedFullWidthFlags = iTermUserDefaults.userDefaults().object(forKey: Self.fullWidthFlagsKey)
+        let defaults = iTermUserDefaults.userDefaults()
+        savedFullWidthFlags = defaults.object(forKey: Self.fullWidthFlagsKey)
+        for key in Self.naturalRowKeys {
+            savedNaturalRows[key] = defaults.object(forKey: key)
+            defaults.set(false, forKey: key)
+        }
+        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
     }
 
     override func tearDown() {
+        for key in Self.naturalRowKeys {
+            if let v = savedNaturalRows[key] {
+                iTermUserDefaults.userDefaults().set(v, forKey: key)
+            } else {
+                iTermUserDefaults.userDefaults().removeObject(forKey: key)
+            }
+        }
+        savedNaturalRows.removeAll()
         if let v = savedFullWidthFlags {
             iTermUserDefaults.userDefaults().set(v, forKey: Self.fullWidthFlagsKey)
         } else {

@@ -21,11 +21,13 @@
 
 #import "CVector.h"
 #import "ScreenChar.h"
+#import "iTermAdvancedSettingsModel.h"
 #import "iTermAttributedStringBuilder.h"
 #import "iTermBackgroundColorRun.h"
 #import "iTermColorMap.h"
 #import "iTermMutableAttributedStringBuilder.h"
 #import "iTermTextDrawingHelper.h"
+#import "iTermUserDefaults.h"
 
 // iTermFontTable is a Swift class (@objc(iTermFontTable) FontTable) that conforms to
 // FontProviderProtocol. ModernTests cannot import iTerm2SharedARC-Swift.h, so declare
@@ -39,6 +41,35 @@
 @implementation AttributedStringBuilderSpacingMarkTests {
     iTermColorMap *_colorMap;
     iTermAttributedStringBuilderStats _stats;
+    NSDictionary<NSString *, id> *_savedNaturalRows;
+}
+
+// These tests pin upstream cell ownership, where each spacing mark gets its
+// own cell. Lipi's natural rows, on by default, join marks to their base.
+- (void)setUp {
+    [super setUp];
+    NSUserDefaults *defaults = [iTermUserDefaults userDefaults];
+    NSMutableDictionary<NSString *, id> *saved = [NSMutableDictionary dictionary];
+    for (NSString *key in @[ @"MalayalamNaturalRows", @"HindiNaturalRows" ]) {
+        saved[key] = [defaults objectForKey:key] ?: [NSNull null];
+        [defaults setBool:NO forKey:key];
+    }
+    _savedNaturalRows = saved;
+    [iTermAdvancedSettingsModel loadAdvancedSettingsFromUserDefaults];
+}
+
+- (void)tearDown {
+    NSUserDefaults *defaults = [iTermUserDefaults userDefaults];
+    [_savedNaturalRows enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
+        if (value == [NSNull null]) {
+            [defaults removeObjectForKey:key];
+        } else {
+            [defaults setObject:value forKey:key];
+        }
+    }];
+    _savedNaturalRows = nil;
+    [iTermAdvancedSettingsModel loadAdvancedSettingsFromUserDefaults];
+    [super tearDown];
 }
 
 - (iTermAttributedStringBuilder *)builder {
