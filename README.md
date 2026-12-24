@@ -14,16 +14,30 @@ renders Malayalam and Hindi with naturally shaped text.
    Apple silicon Macs. Compare its SHA-256 with the one in the release notes.
 2. Unzip it and move **Lipi Terminal.app** to Applications. Leave your existing
    iTerm2 installed.
-3. Lipi is ad hoc signed, not Developer ID signed or notarized. If Finder offers
-   **Open** in the right-click menu, try opening it there. If macOS blocks the
-   first launch, see [Apple's per-app Open Anyway instructions](https://support.apple.com/en-us/102445).
-   Only proceed if you trust the download. Do not turn off Gatekeeper globally.
+3. Lipi is ad hoc signed, not Developer ID signed or notarized, so macOS blocks
+   the first launch of a copy downloaded with a browser. On macOS 27.3:
+   - Open Lipi Terminal once. macOS shows **“Lipi Terminal” Not Opened**. Click
+     **Done**, not the highlighted **Move to Bin**.
+   - Open **System Settings > Privacy & Security**, scroll down to **Security**
+     and click **Open Anyway** beside the Lipi Terminal message.
+   - Click **Open Anyway** again in the dialog and enter your Mac password.
+   - If no window appears, click the Lipi Terminal icon in the Dock.
+
+   Other macOS versions can differ; see [Apple's per-app Open Anyway instructions](https://support.apple.com/en-us/102445).
+   A copy downloaded from the command line, for example with `curl`, carries
+   no download mark and opens without this prompt. Only proceed if you trust
+   the download. Do not turn off Gatekeeper globally.
 
 ## Enable natural text
 
-In **Settings > Advanced**, search for the setting names below. Start a new
-session after changing a natural-row option. Enable the Malayalam or Hindi
-switch for the script you want; both are off by default.
+In **Settings > Advanced**, type `natural` in the search box. Set
+**Experimental natural Malayalam rows** or **Experimental natural Hindi rows**
+to **Yes** for the script you want; both are off by default. Then open a new
+window or tab. The search box matches these descriptions, not the setting
+names in the table below; the names are for the command line.
+
+A line that mixes Malayalam and Hindi needs both switches on. With only one
+on, that line can draw worse than with both off.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
