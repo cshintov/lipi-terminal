@@ -48,25 +48,34 @@ script first, open [tools/install-lipi.sh](tools/install-lipi.sh).
 
 ## Natural text settings
 
-From Preview 3, natural Malayalam and Hindi text is on by default; nothing
-needs to be switched on. In Preview 2 and earlier both switches start off.
+From Preview 4, all four switches below are on by default; nothing needs to be
+switched on. Preview 3 starts with natural text on but wrapping off, which cuts
+a long Malayalam or Hindi line at the right edge of the window: update, or set
+the two wrapping switches to Yes. In Preview 2 and earlier all four start off.
 
 To change one, open **Settings > Advanced** and type `natural` in the search
-box. Set **Experimental natural Malayalam rows** or **Experimental natural
-Hindi rows** to **Yes** or **No**, then open a new window or tab. The search
-box matches these descriptions, not the setting names in the table below; the
-names are for the command line.
+box for **Experimental natural Malayalam rows**, **Experimental natural Hindi
+rows** and **Experimental visual wrapping for natural rows**, or type
+`paragraph` for **Malayalam Paragraph Flow**. Set it to **Yes** or **No**, then
+open a new window or tab. The search box matches these descriptions, not the
+setting names in the table below; the names are for the command line.
 
-A line that mixes Malayalam and Hindi needs both switches on. With only one
-on, that line can draw worse than with both off.
+A line that mixes Malayalam and Hindi needs both script switches on. With only
+one on, that line can draw worse than with both off.
+
+Natural text is wider than the terminal cells it occupies, so a row that fills
+the window in cells is wider than the window when drawn. Visual wrapping folds
+that row at a word boundary; without it the end of the row is not shown.
+Paragraph joining then reflows the short leftovers when a program such as
+Claude Code has already broken a paragraph into rows itself.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `MalayalamNaturalRows` | On | Natural Malayalam text and native caret geometry. |
 | `HindiNaturalRows` | On | Independent switch for natural Devanagari text. |
 | `HindiNaturalRowsFont` | `DevanagariSangamMN` | Hindi-only font override. Empty means Automatic; an unavailable font uses the existing fallback. |
-| `MalayalamVisualWrap` | Off | Experimental visual wrapping, including enabled Hindi rows. |
-| `MalayalamParagraphFlow` | Off | Heuristic joining of likely client-painted prose continuations. |
+| `MalayalamVisualWrap` | On | Experimental visual wrapping of natural rows wider than the window, including enabled Hindi rows. |
+| `MalayalamParagraphFlow` | On | Heuristic joining of likely client-painted prose continuations. Needs visual wrapping. |
 
 Natural rows use the **legacy renderer**, not Metal, in every window while
 either switch is on. Set both switches to No to get Metal back. The Hindi font override
@@ -78,7 +87,7 @@ Fonts can change wrapping and caret geometry, so compare actual text before
 adopting a different face. The exact-cell inspection strip is a separate,
 development-only option and is off by default.
 
-With natural rows and visual wrapping enabled, pointer-only hover reports stay
+With natural rows and visual wrapping enabled (the default), pointer-only hover reports stay
 local to prevent hover-triggered viewport jumps. Click, drag and wheel reports
 remain enabled. Turning visual wrapping off restores normal hover reporting.
 
@@ -86,16 +95,18 @@ remain enabled. Turning visual wrapping off restores normal hover reporting.
 
 Lipi stores its settings under the name `lipi-terminal`, not under its bundle
 identifier. Quit Lipi, run the line for the switch you want to change, then
-open it again. Use `true` to switch a script on (needed in Preview 2) and
-`false` to switch it off:
+open it again. Use `true` to switch one on (the first two are needed in
+Preview 2, the last two in Preview 2 and 3) and `false` to switch it off:
 
 ```bash
 defaults write lipi-terminal MalayalamNaturalRows -bool true
 defaults write lipi-terminal HindiNaturalRows -bool true
+defaults write lipi-terminal MalayalamVisualWrap -bool true
+defaults write lipi-terminal MalayalamParagraphFlow -bool true
 ```
 
 A coding agent can install Lipi from this page with the install line at the
-top. For Preview 2 it also runs the two lines above.
+top. For Preview 2 or 3 it also runs the lines above.
 
 Some setting and class names retain “Malayalam” for compatibility even where
 Hindi uses the same path. The two script switches remain independent. Enabling
