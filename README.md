@@ -9,6 +9,24 @@ renders Malayalam and Hindi with naturally shaped text.
 
 ## Install
 
+On an Apple silicon Mac, paste this line into Terminal:
+
+```bash
+curl -fsSL https://github.com/cshintov/lipi-terminal/raw/master/tools/install-lipi.sh | bash
+```
+
+It finds the newest release, downloads the ZIP, compares its SHA-256 with the
+one GitHub records for that file, puts **Lipi Terminal.app** in Applications
+and opens it. A copy already there goes to the Bin. It does not use `sudo`,
+does not change Gatekeeper and does not touch iTerm2 or any settings.
+
+A file downloaded this way carries no browser download mark, so macOS does not
+show its “Not Opened” warning. The checksum only proves the file is the one
+published here, so run the line only if you trust this repository. To read the
+script first, open [tools/install-lipi.sh](tools/install-lipi.sh).
+
+### Install by hand
+
 1. Download `Lipi-Terminal-macOS-arm64.zip` from
    [Releases](https://github.com/cshintov/lipi-terminal/releases). The ZIP is for
    Apple silicon Macs. Compare its SHA-256 with the one in the release notes.
@@ -76,10 +94,8 @@ defaults write lipi-terminal MalayalamNaturalRows -bool true
 defaults write lipi-terminal HindiNaturalRows -bool true
 ```
 
-A coding agent can install Lipi from this page: download the ZIP, compare its
-SHA-256 with the release notes, move the app to Applications and open it. For
-Preview 2 it also runs the lines above. macOS may still ask you to approve
-the first launch yourself.
+A coding agent can install Lipi from this page with the install line at the
+top. For Preview 2 it also runs the two lines above.
 
 Some setting and class names retain “Malayalam” for compatibility even where
 Hindi uses the same path. The two script switches remain independent. Enabling
