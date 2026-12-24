@@ -13,9 +13,9 @@ version 2 or later and notes that Apache 2.0-licensed dependencies make the
 combined distribution effectively GPL version 3. Third-party components retain
 their respective licenses and notices; this notice does not replace them.
 
-Lipi code fork modifications: 2026-12-21.
+Lipi code fork modifications: 2026-12-24.
 
-Fork changes add experimental opt-in Malayalam and Hindi natural-text layout,
+Fork changes add experimental Malayalam and Hindi natural-text layout,
 terminal-cell projection, selection/copy and wrapping behavior, responsive table
 layout, and Hindi font selection. The fork's name and packaging distinguish it
 from upstream; no upstream endorsement is implied.

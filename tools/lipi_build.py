@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = "iTerm2.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 
 LICENSE_BUNDLE = "ThirdParty/Licenses.txt"
-CODE_NOTICE = b"Lipi code fork modifications: 2026-12-21."
+CODE_NOTICE = b"Lipi code fork modifications: 2026-12-24."
 # Preserve the inherited notice bundle before the appended component sections.
 UPSTREAM_LICENSES_BYTES = 46680
 UPSTREAM_LICENSES_SHA256 = "0b087394e7b7308aaea86d8203785ae4329d679d905a348c3654985058d8d788"
