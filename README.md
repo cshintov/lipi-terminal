@@ -28,26 +28,30 @@ renders Malayalam and Hindi with naturally shaped text.
    no download mark and opens without this prompt. Only proceed if you trust
    the download. Do not turn off Gatekeeper globally.
 
-## Enable natural text
+## Natural text settings
 
-In **Settings > Advanced**, type `natural` in the search box. Set
-**Experimental natural Malayalam rows** or **Experimental natural Hindi rows**
-to **Yes** for the script you want; both are off by default. Then open a new
-window or tab. The search box matches these descriptions, not the setting
-names in the table below; the names are for the command line.
+From Preview 3, natural Malayalam and Hindi text is on by default; nothing
+needs to be switched on. In Preview 2 and earlier both switches start off.
+
+To change one, open **Settings > Advanced** and type `natural` in the search
+box. Set **Experimental natural Malayalam rows** or **Experimental natural
+Hindi rows** to **Yes** or **No**, then open a new window or tab. The search
+box matches these descriptions, not the setting names in the table below; the
+names are for the command line.
 
 A line that mixes Malayalam and Hindi needs both switches on. With only one
 on, that line can draw worse than with both off.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `MalayalamNaturalRows` | Off | Natural Malayalam text and native caret geometry. |
-| `HindiNaturalRows` | Off | Independent opt-in for natural Devanagari text. |
+| `MalayalamNaturalRows` | On | Natural Malayalam text and native caret geometry. |
+| `HindiNaturalRows` | On | Independent switch for natural Devanagari text. |
 | `HindiNaturalRowsFont` | `DevanagariSangamMN` | Hindi-only font override. Empty means Automatic; an unavailable font uses the existing fallback. |
 | `MalayalamVisualWrap` | Off | Experimental visual wrapping, including enabled Hindi rows. |
 | `MalayalamParagraphFlow` | Off | Heuristic joining of likely client-painted prose continuations. |
 
-Natural rows use the **legacy renderer**, not Metal. The Hindi font override
+Natural rows use the **legacy renderer**, not Metal, in every window while
+either switch is on. Set both switches to No to get Metal back. The Hindi font override
 keeps the profile's point size and does not change its ASCII or Malayalam font.
 Malayalam works without a font change: macOS falls back to a system Malayalam
 font. For a face of your choice, set a Malayalam-capable non-ASCII font in the
@@ -60,11 +64,12 @@ With natural rows and visual wrapping enabled, pointer-only hover reports stay
 local to prevent hover-triggered viewport jumps. Click, drag and wheel reports
 remain enabled. Turning visual wrapping off restores normal hover reporting.
 
-### Set up from the command line
+### Change settings from the command line
 
 Lipi stores its settings under the name `lipi-terminal`, not under its bundle
-identifier. Quit Lipi, run the line for each script you want, then open it
-again:
+identifier. Quit Lipi, run the line for the switch you want to change, then
+open it again. Use `true` to switch a script on (needed in Preview 2) and
+`false` to switch it off:
 
 ```bash
 defaults write lipi-terminal MalayalamNaturalRows -bool true
@@ -72,8 +77,9 @@ defaults write lipi-terminal HindiNaturalRows -bool true
 ```
 
 A coding agent can install Lipi from this page: download the ZIP, compare its
-SHA-256 with the release notes, move the app to Applications and run the lines
-above. macOS may still ask you to approve the first launch yourself.
+SHA-256 with the release notes, move the app to Applications and open it. For
+Preview 2 it also runs the lines above. macOS may still ask you to approve
+the first launch yourself.
 
 Some setting and class names retain “Malayalam” for compatibility even where
 Hindi uses the same path. The two script switches remain independent. Enabling
