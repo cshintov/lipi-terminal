@@ -6013,8 +6013,10 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
                                    "only enabled-script attached marks share the base cell")
                     XCTAssertEqual(session.screen.cursorX(), Int32(expected.count + 1))
                     XCTAssertEqual(session.screen.cursorY(), 1)
-                    XCTAssertEqual(text.drawingHelper.malayalamLayout(atLine: 0) != nil, hindi && malayalam,
-                                   "the mixed row needs both script switches")
+                    // With one switch off, that script's letters ride along like any other script's,
+                    // so the enabled script on the same row is still drawn naturally.
+                    XCTAssertEqual(text.drawingHelper.malayalamLayout(atLine: 0) != nil, hindi || malayalam,
+                                   "the mixed row needs one script switch")
                 }
                 let standalone = Array("\u{1b}[H\u{1b}[2Kि".utf8)
                 await feedBytes(standalone, to: session, expectingExecutedBytes: session.executedBytes + standalone.count)
@@ -6047,7 +6049,8 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         feed("\u{1b}[?1049hകേ\r\nकि क्ष कर्म काँ\r\nകേ कि", to: session)
         let originals = (0..<3).map { session.screen.screenCharArray(forLine: Int32($0)).data }
         let cursor = (session.screen.cursorX(), session.screen.cursorY())
-        let requiredModes = [1, 2, 3] // Malayalam, Hindi, both.
+        // Scripts on each row: Malayalam, Hindi, both. One enabled script on a row admits it.
+        let rowScripts = [1, 2, 3]
         let helper = try XCTUnwrap(text.drawingHelper)
 
         // Every pair of setting events, including repeat, disable and re-enable, with unchanged rows.
@@ -6058,14 +6061,14 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
                     defaults.set(mode & 2 != 0, forKey: "HindiNaturalRows")
                     iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
                     // Hit the warmed row entry before setup/refresh can hide stale admission.
-                    for (row, required) in requiredModes.enumerated() {
-                        XCTAssertEqual(helper.malayalamLayout(atLine: Int32(row)) != nil, mode & required == required,
+                    for (row, scripts) in rowScripts.enumerated() {
+                        XCTAssertEqual(helper.malayalamLayout(atLine: Int32(row)) != nil, mode & scripts != 0,
                                        "direct cached entry, mode \(mode), row \(row)")
                     }
                     _ = text.refresh()
                     XCTAssertEqual(helper.malayalamDisplayMap != nil, mode != 0)
-                    for (row, required) in requiredModes.enumerated() {
-                        let expected = mode & required == required
+                    for (row, scripts) in rowScripts.enumerated() {
+                        let expected = mode & scripts != 0
                         XCTAssertEqual(helper.malayalamLayout(atLine: Int32(row)) != nil, expected,
                                        "mode \(mode), row \(row), events \([first, second])")
                         if let map = helper.malayalamDisplayMap {

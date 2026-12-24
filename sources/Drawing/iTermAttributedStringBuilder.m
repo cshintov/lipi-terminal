@@ -1440,13 +1440,17 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
             const UTF32Char keycapBase = previousScalar == 0xfe0f ? beforePreviousScalar : previousScalar;
             const BOOL keycap = scalar == 0x20e3 &&
                 (keycapBase == '#' || keycapBase == '*' || (keycapBase >= '0' && keycapBase <= '9'));
-            const BOOL otherScript = iTermIsLeftToRightLetterOrMarkCodePoint(scalar) &&
+            const BOOL enabledScript = iTermIsNaturalRowCodePoint(scalar, malayalamEnabled, hindiEnabled);
+            // A script whose own switch is off rides along like any other script, so it cannot
+            // refuse a row that also holds the enabled script. Alone it never admits a row.
+            const BOOL switchedOffScript = !enabledScript && iTermIsNaturalRowCodePoint(scalar, YES, YES);
+            const BOOL otherScript = (switchedOffScript || iTermIsLeftToRightLetterOrMarkCodePoint(scalar)) &&
                 (iTermIsCodePointWithOwnCell(scalar) || cellHasLetter);
             if (otherScript || (scalar >= 'A' && scalar <= 'Z') || (scalar >= 'a' && scalar <= 'z') ||
-                iTermIsNaturalRowCodePoint(scalar, malayalamEnabled, hindiEnabled)) {
+                enabledScript) {
                 cellHasLetter = YES;
             }
-            if (iTermIsNaturalRowCodePoint(scalar, malayalamEnabled, hindiEnabled)) {
+            if (enabledScript) {
                 foundNaturalScript = YES;
             } else if ((scalar < 32 || scalar > 126) &&
                        scalar != 0x200c && scalar != 0x200d && !emojiSelector && !keycap &&
