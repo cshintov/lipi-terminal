@@ -35,7 +35,9 @@ switch for the script you want; both are off by default.
 
 Natural rows use the **legacy renderer**, not Metal. The Hindi font override
 keeps the profile's point size and does not change its ASCII or Malayalam font.
-Choose an installed Malayalam-capable non-ASCII profile font for Malayalam.
+Malayalam works without a font change: macOS falls back to a system Malayalam
+font. For a face of your choice, set a Malayalam-capable non-ASCII font in the
+profile.
 Fonts can change wrapping and caret geometry, so compare actual text before
 adopting a different face. The exact-cell inspection strip is a separate,
 development-only option and is off by default.
@@ -43,6 +45,21 @@ development-only option and is off by default.
 With natural rows and visual wrapping enabled, pointer-only hover reports stay
 local to prevent hover-triggered viewport jumps. Click, drag and wheel reports
 remain enabled. Turning visual wrapping off restores normal hover reporting.
+
+### Set up from the command line
+
+Lipi stores its settings under the name `lipi-terminal`, not under its bundle
+identifier. Quit Lipi, run the line for each script you want, then open it
+again:
+
+```bash
+defaults write lipi-terminal MalayalamNaturalRows -bool true
+defaults write lipi-terminal HindiNaturalRows -bool true
+```
+
+A coding agent can install Lipi from this page: download the ZIP, compare its
+SHA-256 with the release notes, move the app to Applications and run the lines
+above. macOS may still ask you to approve the first launch yourself.
 
 Some setting and class names retain “Malayalam” for compatibility even where
 Hindi uses the same path. The two script switches remain independent. Enabling
