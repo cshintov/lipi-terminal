@@ -5960,14 +5960,16 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         }
     }
 
-    func testHindiNaturalRowsDefaultsOffAndPreservesParserCells() async throws {
-        var declaredDefault: NSNumber?
+    func testNaturalRowsDefaultOnAndPreserveParserCells() async throws {
+        var declaredDefaults = [String: NSNumber]()
         iTermAdvancedSettingsModel.enumerateDictionaries { setting in
-            if setting?[kAdvancedSettingIdentifier] as? String == "HindiNaturalRows" {
-                declaredDefault = setting?[kAdvancedSettingDefaultValue] as? NSNumber
+            if let identifier = setting?[kAdvancedSettingIdentifier] as? String,
+               ["MalayalamNaturalRows", "HindiNaturalRows"].contains(identifier) {
+                declaredDefaults[identifier] = setting?[kAdvancedSettingDefaultValue] as? NSNumber
             }
         }
-        XCTAssertFalse(try XCTUnwrap(declaredDefault, "Hindi needs its own registered setting").boolValue)
+        XCTAssertTrue(try XCTUnwrap(declaredDefaults["MalayalamNaturalRows"], "Malayalam needs a registered setting").boolValue)
+        XCTAssertTrue(try XCTUnwrap(declaredDefaults["HindiNaturalRows"], "Hindi needs its own registered setting").boolValue)
         let source = "कि क्ष कर्म काँ കേ"
         for malayalam in [false, true] {
             for hindi in [false, true] {
