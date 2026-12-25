@@ -2,8 +2,10 @@
 
 <img src="Resources/lipi/logo.png" width="128" height="128" alt="Lipi Terminal logo">
 
-Lipi Terminal is an experimental [iTerm2](https://iterm2.com) fork for macOS that
-renders Malayalam and Hindi with naturally shaped text.
+Lipi Terminal is a macOS terminal for reading Malayalam and Hindi in Claude Code
+and other command-line tools: letters join and space the way they are written,
+not one per cell. It is an experimental fork of [iTerm2](https://iterm2.com),
+tested mainly with Claude Code.
 
 ![Same Malayalam and Hindi text in Lipi Terminal: natural text disabled at left and enabled at right.](docs/images/lipi-before-after.png)
 
