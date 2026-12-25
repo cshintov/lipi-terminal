@@ -68,6 +68,8 @@ extern NSString *const iTermImageDisplayColumnAttribute;
 extern NSString *const iTermIsBoxDrawingAttribute;
 extern NSString *const iTermUnderlineLengthAttribute;
 extern NSString *const iTermMalayalamUnderlineAttribute;
+// Set with iTermMalayalamUnderlineAttribute when the underline only marks a hyperlink; drawn dashed.
+extern NSString *const iTermMalayalamLinkUnderlineAttribute;
 extern NSString *const iTermMalayalamSourceBackgroundsAttribute;
 extern NSString *const iTermHasUnderlineColorAttribute;
 extern NSString *const iTermUnderlineColorAttribute;

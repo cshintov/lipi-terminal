@@ -89,6 +89,7 @@ NSString *const iTermImageDisplayColumnAttribute = @"iTermImageDisplayColumnAttr
 NSString *const iTermIsBoxDrawingAttribute = @"iTermIsBoxDrawingAttribute";
 NSString *const iTermUnderlineLengthAttribute = @"iTermUnderlineLengthAttribute";
 NSString *const iTermMalayalamUnderlineAttribute = @"iTermMalayalamUnderlineAttribute";
+NSString *const iTermMalayalamLinkUnderlineAttribute = @"iTermMalayalamLinkUnderlineAttribute";
 NSString *const iTermMalayalamSourceBackgroundsAttribute = @"iTermMalayalamSourceBackgroundsAttribute";
 NSString *const iTermHasUnderlineColorAttribute = @"iTermHasUnderlineColorAttribute";
 NSString *const iTermUnderlineColorAttribute = @"iTermUnderlineColorAttribute";  // @[r,g,b,mode]
@@ -1404,7 +1405,7 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
         // Unsupported presentation must stay on the original renderer with visible status.
         if (c.image || c.blink || c.invisible ||
             (c.underline && ScreenCharGetUnderlineStyle(c) != VT100UnderlineStyleSingle) ||
-            c.strikethrough || ea.controlCode.valid || ea.url ||
+            c.strikethrough || ea.controlCode.valid ||
             (!defaultBackground && c.backgroundColorMode != ColorModeNormal &&
              c.backgroundColorMode != ColorMode24bit)) {
             if (reason) { *reason = @"unsupported-presentation-or-background"; }
@@ -1507,8 +1508,10 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
                 iTermBoldAttribute: @(c.bold),
                 iTermFakeBoldAttribute: @(fakeBold)
             } mutableCopy];
-            if (c.underline) {
+            // A hyperlink without an underline of its own gets the dashed one the grid renderer gives it.
+            if (c.underline || ea.url) {
                 attributes[iTermMalayalamUnderlineAttribute] = @YES;
+                if (!c.underline) { attributes[iTermMalayalamLinkUnderlineAttribute] = @YES; }
                 attributes[iTermHasUnderlineColorAttribute] = @(ea.hasUnderlineColor);
                 if (ea.hasUnderlineColor) {
                     VT100TerminalColorValue color = ea.underlineColor;

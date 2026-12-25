@@ -468,6 +468,11 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 // the same cells, which is none.
 static const uint64_t iTermMalayalamContinuationKeyBit = 1ULL << 63;
 
+// A natural row underlines a hyperlink the way the grid renderer does: dashed.
+static NSUnderlineStyle iTermMalayalamUnderlineStyle(NSDictionary *attributes) {
+    return [attributes[iTermMalayalamLinkUnderlineAttribute] boolValue] ? NSUnderlinePatternDash : NSUnderlineStyleSingle;
+}
+
 - (iTermMalayalamRowLayout *)malayalamContinuationLayoutAtLine:(int)line mapEligible:(BOOL *)eligible
                                                       sourceEol:(int *)eol sourceText:(NSString **)sourceText {
     iTermMalayalamRowLayout *layout = [self malayalamPreparedLayoutAtLine:line mapEligible:eligible continuation:YES];
@@ -1025,7 +1030,7 @@ static const uint64_t iTermMalayalamContinuationKeyBit = 1ULL << 63;
                 NSRect span = NSOffsetRect(value.rectValue, [iTermPreferences sideMargins], 0);
                 for (CGFloat rowY = NSMinY(span); rowY < NSMaxY(span); rowY += _cellSize.height) {
                     [self drawUnderlineOrStrikethroughOfColor:[self underlineColorForAttributes:attributes]
-                        wantUnderline:YES style:NSUnderlineStyleSingle font:attributes[NSFontAttributeName]
+                        wantUnderline:YES style:iTermMalayalamUnderlineStyle(attributes) font:attributes[NSFontAttributeName]
                         rect:NSMakeRect(span.origin.x, rowY, span.size.width, 2 * _cellSize.height)
                         context:context virtualOffset:virtualOffset];
                 }
@@ -1105,7 +1110,7 @@ static const uint64_t iTermMalayalamContinuationKeyBit = 1ULL << 63;
                                  y, scale * width, _cellSize.height * 2);
         iTermUnderlineContext storage = { .maskGraphicsContext = nil, .alphaMask = nil };
         [self drawUnderlinedOrStruckthroughTextWithContext:&storage wantUnderline:YES inRect:rect
-            underlineColor:[self underlineColorForAttributes:attributes] style:NSUnderlineStyleSingle
+            underlineColor:[self underlineColorForAttributes:attributes] style:iTermMalayalamUnderlineStyle(attributes)
             font:attributes[NSFontAttributeName] virtualOffset:virtualOffset block:^(CGContextRef ctx) {
                 CGColorRef black = NSColor.blackColor.CGColor;
                 NSAttributedString *maskText = [self attributedString:layout.attributedString bySettingForegroundColorTo:black];

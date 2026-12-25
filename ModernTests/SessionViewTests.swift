@@ -6069,6 +6069,62 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         }
     }
 
+    func testRowWithHyperlinkIsDrawnNaturallyAndTheLinkStaysClickable() async throws {
+        // Claude Code writes a web address as an OSC 8 hyperlink. A row holding one used to fall back to the
+        // grid renderer, which drew its Malayalam cell by cell.
+        let (session, _, text, _) = try fixture(initialText: "")
+        session.screen.performBlock(joinedThreads: { _, state, _ in
+            state.terminalEnabled = true
+            state.terminal?.encoding = String.Encoding.utf8.rawValue
+        })
+        let link = "\u{1b}]8;;https://example.com/\u{1b}\\link\u{1b}]8;;\u{1b}\\"
+        let underlineKey = NSAttributedString.Key("iTermMalayalamUnderlineAttribute")
+        let linkKey = NSAttributedString.Key("iTermMalayalamLinkUnderlineAttribute")
+        for (name, body, dashed) in [("link", "മലയാളം " + link + " കവതലമ", true),
+                                     ("link with its own underline", "മലയാളം \u{1b}[4m" + link + "\u{1b}[24m കവതലമ", false)] {
+            let bytes = Array(("\u{1b}[H\u{1b}[2K" + body).utf8)
+            await feedBytes(bytes, to: session, expectingExecutedBytes: session.executedBytes + bytes.count)
+            _ = text.refresh()
+            let helper = try XCTUnwrap(text.drawingHelper)
+            let layout = try XCTUnwrap(helper.malayalamLayout(atLine: 0),
+                                       "\(name): refused, reason \(helper.malayalamLastRefusalReason ?? "none")")
+            let string = layout.attributedString
+            let linkRange = (string.string as NSString).range(of: "link")
+            XCTAssertEqual(linkRange.length, 4, name)
+            for index in 0..<string.length {
+                let attributes = string.attributes(at: index, effectiveRange: nil)
+                let inLink = NSLocationInRange(index, linkRange)
+                XCTAssertEqual((attributes[underlineKey] as? NSNumber)?.boolValue ?? false, inLink,
+                               "\(name): underline at \(index)")
+                XCTAssertEqual((attributes[linkKey] as? NSNumber)?.boolValue ?? false, inLink && dashed,
+                               "\(name): dashed link underline at \(index)")
+            }
+            // A click anywhere on the row lands on a cell; every link cell can be reached and only those open the link.
+            let cells = session.screen.screenCharArray(forLine: 0)
+            let linkLetters = Set("link".unicodeScalars.map { UInt32($0.value) })
+            let linkColumns = Set((0..<Int(session.screen.width())).filter { column in
+                cells.line[column].complexChar == 0 && linkLetters.contains(UInt32(cells.line[column].code))
+            })
+            XCTAssertEqual(linkColumns.count, 4, name)
+            let extractor = iTermTextExtractor(dataSource: session.screen)
+            let y = text.point(for: VT100GridCoordMake(0, 0)).y + text.lineHeight * 0.5
+            var reached = Set<Int>()
+            var x = CGFloat(iTermPreferences.sideMargins()) + 0.5
+            while x < text.frame.width {
+                let hit = text.coord(for: NSPoint(x: x, y: y), allowRightMarginOverflow: false)
+                let url = extractor.urlOfHypertextLink(at: hit, urlId: nil, target: nil)
+                if linkColumns.contains(Int(hit.x)) {
+                    reached.insert(Int(hit.x))
+                    XCTAssertEqual(url?.absoluteString, "https://example.com/", "\(name): click at x=\(x)")
+                } else {
+                    XCTAssertNil(url, "\(name): click at x=\(x) lands on column \(hit.x), outside the link")
+                }
+                x += 1
+            }
+            XCTAssertEqual(reached, linkColumns, "\(name): every link cell can be clicked")
+        }
+    }
+
     func testHindiNaturalRowsModeTransitionsInvalidateAdmission() throws {
         let defaults = iTermUserDefaults.userDefaults()
         let keys = ["MalayalamVisualWrap", "MalayalamParagraphFlow"]
