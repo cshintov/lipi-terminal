@@ -422,6 +422,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (BOOL)malayalamNaturalRows;
 + (BOOL)hindiNaturalRows;
 + (NSString *)hindiNaturalRowsFont;
++ (BOOL)naturalRowsStandardColumns;
 // Derived renderer gate, not a separate preference.
 + (BOOL)naturalRows;
 + (BOOL)malayalamCellStrip;

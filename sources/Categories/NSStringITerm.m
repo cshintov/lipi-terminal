@@ -1794,6 +1794,7 @@ static TECObjectRef CreateTECConverterForUTF8Variants(TextEncodingVariant varian
     const bool aggressive = [iTermAdvancedSettingsModel aggressiveBaseCharacterDetection];
     const bool naturalMalayalam = [iTermAdvancedSettingsModel malayalamNaturalRows];
     const bool naturalHindi = [iTermAdvancedSettingsModel hindiNaturalRows];
+    const bool standardColumns = [iTermAdvancedSettingsModel naturalRowsStandardColumns];
 
     // Get direct access to UTF-16 buffer for fast scanning.
     const UniChar *chars = CFStringGetCharactersPtr((CFStringRef)self);
@@ -1827,7 +1828,9 @@ static TECObjectRef CreateTECConverterForUTF8Variants(TextEncodingVariant varian
                                                                       range.length - 1,
                                                                       aggressive);
             // Keep enabled-script marks attached, but split consonants and cell-width Hindi visarga.
-            while ((naturalMalayalam || naturalHindi) && exceptionIdx != kCFNotFound &&
+            // With standard columns each spacing mark keeps its own cell, as programs that follow the
+            // Unicode width tables (vim, most Linux tools) expect.
+            while ((naturalMalayalam || naturalHindi) && !standardColumns && exceptionIdx != kCFNotFound &&
                    iTermIsNaturalRowCodePoint(chars[exceptionIdx], naturalMalayalam, naturalHindi) &&
                    chars[exceptionIdx] != 0x0903 &&
                    iTermIsSpacingCombiningMark(chars[exceptionIdx])) {

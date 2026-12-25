@@ -85,7 +85,7 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
     private var savedMode: Any?
     private var savedHindiMode: Any?
     private var savedCellStrip: Any?
-    private static let wrapKeys = ["MalayalamVisualWrap", "MalayalamParagraphFlow"]
+    private static let wrapKeys = ["MalayalamVisualWrap", "MalayalamParagraphFlow", "NaturalRowsStandardColumns"]
     private var savedWrapModes = [String: Any]()
     private var parents = [iTermHeadlessWindowController]()
     private var sessions = [FooterWriteCapturingSession]()
@@ -105,7 +105,8 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         defaults.set(true, forKey: "MalayalamCellStrip")
         defaults.set(true, forKey: "MalayalamNaturalRows")
         defaults.set(false, forKey: "HindiNaturalRows")
-        // Wrapping is on by default in the app. Each test here states its own wrapping mode and starts unwrapped.
+        // Wrapping and standard column counting are on by default in the app. Each test here states its own
+        // mode and starts unwrapped, with spacing vowel signs sharing their letter's cell.
         for key in Self.wrapKeys {
             savedWrapModes[key] = defaults.object(forKey: key)
             defaults.set(false, forKey: key)
@@ -5976,7 +5977,8 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         var declaredDefaults = [String: NSNumber]()
         iTermAdvancedSettingsModel.enumerateDictionaries { setting in
             if let identifier = setting?[kAdvancedSettingIdentifier] as? String,
-               ["MalayalamNaturalRows", "HindiNaturalRows", "MalayalamVisualWrap", "MalayalamParagraphFlow"].contains(identifier) {
+               ["MalayalamNaturalRows", "HindiNaturalRows", "MalayalamVisualWrap", "MalayalamParagraphFlow",
+                "NaturalRowsStandardColumns"].contains(identifier) {
                 declaredDefaults[identifier] = setting?[kAdvancedSettingDefaultValue] as? NSNumber
             }
         }
@@ -5985,6 +5987,8 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
         // Natural rows are wider than their cells: without visual wrapping a long row is cut at the window edge.
         XCTAssertTrue(try XCTUnwrap(declaredDefaults["MalayalamVisualWrap"], "visual wrapping needs a registered setting").boolValue)
         XCTAssertTrue(try XCTUnwrap(declaredDefaults["MalayalamParagraphFlow"], "paragraph flow needs a registered setting").boolValue)
+        // Clients such as Claude Code place words by column: the terminal has to count columns as they do.
+        XCTAssertTrue(try XCTUnwrap(declaredDefaults["NaturalRowsStandardColumns"], "column counting needs a registered setting").boolValue)
         let source = "कि क्ष कर्म काँ കേ"
         for malayalam in [false, true] {
             for hindi in [false, true] {
@@ -6029,6 +6033,39 @@ final class MalayalamFooterIntegrationTests: XCTestCase {
                                "other scripts retain their existing cell policy")
                 XCTAssertTrue(session.writes.isEmpty)
             }
+        }
+    }
+
+    func testStandardColumnsGiveEachSpacingVowelSignItsOwnColumn() async throws {
+        // A client such as Claude Code jumps to the column where it counted the next word to start, with one
+        // column for each spacing vowel sign. Counting fewer here leaves a gap after every such word.
+        let defaults = iTermUserDefaults.userDefaults()
+        defaults.set(true, forKey: "HindiNaturalRows")
+        for standard in [false, true] {
+            defaults.set(standard, forKey: "NaturalRowsStandardColumns")
+            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+            let (session, _, text, _) = try fixture(initialText: "")
+            session.screen.performBlock(joinedThreads: { _, state, _ in
+                state.terminalEnabled = true
+                state.terminal?.encoding = String.Encoding.utf8.rawValue
+            })
+            for (word, standardCells, sharedCells) in [("കൊതി", ["ക", "ൊ", "ത", "ി"], ["കൊ", "തി"]),
+                                                       ("का", ["क", "ा"], ["का"])] {
+                let bytes = Array(("\u{1b}[H\u{1b}[2K" + word).utf8)
+                await feedBytes(bytes, to: session, expectingExecutedBytes: session.executedBytes + bytes.count)
+                let expected = standard ? standardCells : sharedCells
+                XCTAssertEqual(hindiSourceCells(session.screen.screenCharArray(forLine: 0)), expected,
+                               "standard=\(standard) \(word)")
+                XCTAssertEqual(session.screen.cursorX(), Int32(expected.count + 1), "standard=\(standard) \(word)")
+                XCTAssertNotNil(text.drawingHelper.malayalamLayout(atLine: 0),
+                                "the row is still drawn naturally, standard=\(standard) \(word)")
+            }
+            // The client's own layout: a word, then a jump to the column it counted for the next word.
+            let line = Array("\u{1b}[H\u{1b}[2Kകൊതി\u{1b}[6Gകി".utf8)
+            await feedBytes(line, to: session, expectingExecutedBytes: session.executedBytes + line.count)
+            let cells = (0..<8).map { session.screen.screenCharArray(forLine: 0).line[$0] }
+            let blanksBetween = cells.prefix(5).filter { $0.complexChar == 0 && ($0.code == 0 || $0.code == 32) }.count
+            XCTAssertEqual(blanksBetween, standard ? 1 : 3, "blank cells before the second word, standard=\(standard)")
         }
     }
 

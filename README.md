@@ -48,20 +48,25 @@ script first, open [tools/install-lipi.sh](tools/install-lipi.sh).
 
 ## Natural text settings
 
-From Preview 4, all four switches below are on by default; nothing needs to be
-switched on. Preview 3 starts with natural text on but wrapping off, which cuts
-a long Malayalam or Hindi line at the right edge of the window: update, or set
-the two wrapping switches to Yes. In Preview 2 and earlier all four start off.
+From Preview 5, all five switches below are on by default; nothing needs to be
+switched on. Preview 4 and earlier count columns differently from Claude Code,
+which leaves uneven gaps between Malayalam or Hindi words in its replies:
+update (see “Column counting” below). Preview 3 starts with natural text on but
+wrapping off, which cuts a long Malayalam or Hindi line at the right edge of
+the window: update, or set the two wrapping switches to Yes. In Preview 2 and
+earlier the four natural-text switches start off.
 
 To change one, open **Settings > Advanced** and type `natural` in the search
 box for **Experimental natural Malayalam rows**, **Experimental natural Hindi
 rows** and **Experimental visual wrapping for natural rows**, or type
-`paragraph` for **Malayalam Paragraph Flow**. Set it to **Yes** or **No**, then
+`paragraph` for **Malayalam Paragraph Flow**, or `count columns` for
+**Natural rows: count columns the standard Unicode way**. Set it to **Yes** or **No**, then
 open a new window or tab. The search box matches these descriptions, not the
 setting names in the table below; the names are for the command line.
 
-A line that mixes Malayalam and Hindi needs both script switches on. With only
-one on, that line can draw worse than with both off.
+From Preview 5, a line that mixes Malayalam and Hindi is drawn naturally with
+either script switch on. In Preview 4 and earlier it needs both: with only one
+on, that line can draw worse than with both off.
 
 Natural text is wider than the terminal cells it occupies, so a row that fills
 the window in cells is wider than the window when drawn. Visual wrapping folds
@@ -76,6 +81,28 @@ Claude Code has already broken a paragraph into rows itself.
 | `HindiNaturalRowsFont` | `DevanagariSangamMN` | Hindi-only font override. Empty means Automatic; an unavailable font uses the existing fallback. |
 | `MalayalamVisualWrap` | On | Experimental visual wrapping of natural rows wider than the window, including enabled Hindi rows. |
 | `MalayalamParagraphFlow` | On | Heuristic joining of likely client-painted prose continuations. Needs visual wrapping. |
+| `NaturalRowsStandardColumns` | On (from Preview 5) | Give each spacing vowel sign of an enabled script a column of its own, as Claude Code and most tools count. Applies to new sessions. |
+
+### Column counting
+
+A program that draws in the terminal places text by counting columns, and the
+terminal has to count the same way. For the spacing vowel signs of Malayalam
+and Devanagari, such as U+0D3E and U+093E, programs do not agree: some give the
+sign a column of its own and some give it none.
+
+Claude Code (2.1.326 and later), vim and most tools give it one column, and
+place each word at the column they counted. A terminal that gives the sign no
+column then shows every word in its place but with a gap after it, one column
+wide for each such sign in the word, so the gaps between words are uneven. That
+is what Preview 4 and earlier show in Claude Code replies. With
+`NaturalRowsStandardColumns` on, Lipi counts one column as well and the words
+sit one space apart.
+
+A program that gives the sign no column, such as zsh line editing in our
+checks, can then drift while you edit Malayalam or Hindi at its prompt. One
+setting cannot fit both kinds at once; set `NaturalRowsStandardColumns` to No
+if you mostly type these scripts at a shell prompt. tmux counts on its own as
+well, so a program inside tmux adds a third count that Lipi cannot correct.
 
 Natural rows use the **legacy renderer**, not Metal, in every window while
 either switch is on. Set both switches to No to get Metal back. The Hindi font override
@@ -96,13 +123,15 @@ remain enabled. Turning visual wrapping off restores normal hover reporting.
 Lipi stores its settings under the name `lipi-terminal`, not under its bundle
 identifier. Quit Lipi, run the line for the switch you want to change, then
 open it again. Use `true` to switch one on (the first two are needed in
-Preview 2, the last two in Preview 2 and 3) and `false` to switch it off:
+Preview 2, the next two in Preview 2 and 3; the last exists from Preview 5)
+and `false` to switch it off:
 
 ```bash
 defaults write lipi-terminal MalayalamNaturalRows -bool true
 defaults write lipi-terminal HindiNaturalRows -bool true
 defaults write lipi-terminal MalayalamVisualWrap -bool true
 defaults write lipi-terminal MalayalamParagraphFlow -bool true
+defaults write lipi-terminal NaturalRowsStandardColumns -bool true
 ```
 
 A coding agent can install Lipi from this page with the install line at the
